@@ -412,7 +412,13 @@ def run_daily(today: str) -> dict:
         append_log("run=success")
         return {"ok": True, "outputs": outputs, "verification": verification}
     except Exception as exc:
-        record_failure(load_state(), load_state().get("current_stage", "unknown"), exc)
+        state = load_state()
+        # Reset current_stage to idle on failure so the next run starts fresh
+        state['current_stage'] = 'idle'
+        state['failure_count'] = int(state.get('failure_count', 0)) + 1
+        state['last_verification'] = None
+        save_state(state)
+        record_failure(state, load_state().get('current_stage', 'unknown'), exc)
         return {"ok": False, "error": repr(exc)}
 
 
